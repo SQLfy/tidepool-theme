@@ -1,0 +1,5 @@
+{
+  "name": "tidepool-theme",
+  "owner": { "name": "sqlfy" },
+  "plugins": [{ "name": "tidepool", "source": "./" }]
+}
