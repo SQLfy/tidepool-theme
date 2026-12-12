@@ -66,6 +66,24 @@ function pickLimit(limits: readonly SessionRateLimit[]): Sea | null {
 }
 
 const sea = atom({ plugin: 'tidepool', key: 'sea' } as const, null)
+// Counts the git commits Claude has made this session; each one sweeps the light once.
+const sweeps = atom({ plugin: 'tidepool', key: 'sweeps' } as const, 0)
+
+// Adds one sweep to a scene: a beam from the lamp that swings across the
+// horizon, and a glow that travels along it. Each count gets its own keyframes,
+// so every commit plays once from the start, and the markup changes to show it.
+function withSweep(svg: string, n: number): string {
+  const css = `@keyframes bm${n}{0%{transform:rotate(0deg);opacity:0}15%{opacity:.55}85%{opacity:.55}100%{transform:rotate(-150deg);opacity:0}}
+@keyframes hz${n}{0%{transform:translateX(0);opacity:0}15%{opacity:.9}85%{opacity:.9}100%{transform:translateX(1400px);opacity:0}}
+.beam{fill:url(#sweepg);transform-box:view-box;transform-origin:190px 493px;opacity:0;animation:bm${n} 8s ease-in-out 1 both}
+.hzg{animation:hz${n} 8s linear 1 both;opacity:0}`
+  const parts = `<defs><linearGradient id="sweepg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff3c4" stop-opacity="0.9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient><radialGradient id="hzgl"><stop offset="0" stop-color="#fff6d6" stop-opacity="1"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></radialGradient></defs>
+<path class="beam" d="M190 493 L-300 380 L-300 560 Z"/>
+<ellipse class="hzg" cx="200" cy="592" rx="120" ry="12" fill="url(#hzgl)"/>
+<style>${css}</style>
+`
+  return svg.replace('</svg>', `${parts}</svg>`)
+}
 const model = atom({ plugin: 'tidepool', key: 'model' } as const, '')
 
 // One rolling wave line from x -200 to past 2200: crests `a` high, `w` apart.
@@ -214,7 +232,12 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'tidepool' }, async $ => ({ text: await apply($) }))
+  on('command.run', { command: 'tidepool' }, async $ => {
+    const count = await read($, sweeps)
+    const said = await apply($)
+
+    return { text: `${said} Lighthouse sweeps this session: ${count}.` }
+  })
 
   // The model can change between turns, so read it as each turn starts.
   on('turn.start', async ($, e, next) => {
@@ -232,6 +255,23 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // Each git commit Claude makes sweeps the light across the horizon once.
+  // It listens to every tool call, since a commit can come through any shell tool.
+  on('tool.call', async ($, e, next) => {
+    const ran = await next(e)
+    const raw: unknown = (e as { command?: unknown }).command
+    const command = typeof raw === 'string' ? raw : ''
+    const isCommit = /\bgit\b[^\n]*\bcommit\b/.test(command)
+    const failed = 'deny' in ran && ran.deny !== undefined
+
+
+    if (!failed && isCommit) {
+      await update($, sweeps, n => n + 1)
+    }
+
+    return ran
+  })
+
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') {
       return next(e)
@@ -242,9 +282,12 @@ export const register: Register = on => {
     const [name] = DOUGLAS[state] ?? DOUGLAS[0]
     const tier = lampTier(await read($, model))
 
+    const count = await read($, sweeps)
+    const scene = count === 0 ? sceneFor(state, tier) : withSweep(sceneFor(state, tier), count)
+
     return (
       <Svg
-        source={sceneFor(state, tier)}
+        source={scene}
         alt={`Waves at sea state ${state}, ${name}, with a distant lighthouse on the left`}
       />
     )
