@@ -2,6 +2,9 @@
 
 A sea-glass theme for Claude: pale greens by day, deep water by night, with layered waves drifting behind the conversation and rounded message bubbles. Shows in the Claude desktop and mobile apps.
 
+- **Sea state:** the waves follow the Douglas sea scale (0 Calm to 9 Phenomenal) as your 5-hour usage limit fills, about one step per 10% used, from glassy calm to tall, foam-capped seas. A line above the prompt names the current sea state and the percentage used.
+- **Lighthouse:** a small striped lighthouse with a keeper's house sits on a rocky point far off to the left. Its lamp glows brighter with more capable models: Haiku, then Sonnet, Opus and Fable.
+
 ## Install
 
 At the prompt of a Claude Code terminal session:

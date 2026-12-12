@@ -1,1 +1,6 @@
-{ "name": "tidepool", "version": "0.1.0", "description": "A sea-glass theme with slow drifting waves behind the conversation." }
+{
+  "name": "tidepool",
+  "version": "0.1.0",
+  "description": "A sea-glass theme with a distant lighthouse; the waves follow the Douglas sea scale as your usage limit fills.",
+  "types": "./types/index.d.ts"
+}
